@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="default"/>
+<meta name="apple-mobile-web-app-title" content="Water"/>
+<title>Daily Water Tracker</title>
+<link rel="manifest" href="./manifest.json"/>
+<link rel="icon" href="./icon-192.png"/>
+<style>
+:root{
+  --accent:#378ADD;
+  --accent-light:#E6F1FB;
+  --accent-dark:#185FA5;
+  --green:#16a34a;
+  --green-bg:#EAF3DE;
+  --green-border:#97C459;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;}
+html,body{height:100%;overscroll-behavior:none;}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f5f3;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top,1rem) 1rem env(safe-area-inset-bottom,1rem);color:#1a1a1a;}
+.container{max-width:440px;width:100%;padding-top:0.5rem;}
+
+/* INSTALL BANNER */
+.install-banner{display:none;background:#E6F1FB;border:0.5px solid #85B7EB;border-radius:12px;padding:10px 14px;margin-bottom:1rem;font-size:13px;color:#185FA5;align-items:center;gap:10px;}
+.install-banner.show{display:flex;}
+.install-btn{background:#378ADD;color:white;border:none;border-radius:8px;padding:6px 12px;font-size:12px;font-weight:500;cursor:pointer;font-family:inherit;white-space:nowrap;}
+.install-txt{flex:1;font-size:12px;line-height:1.4;}
+
+/* CARD */
+.card{background:#fff;border-radius:20px;border:0.5px solid #e0e0da;padding:1.5rem;margin-bottom:1rem;}
+
+/* TABS */
+.tabs{display:flex;gap:4px;background:#f0f0ec;border-radius:10px;padding:4px;margin-bottom:1.25rem;}
+.tab{flex:1;padding:8px;font-size:13px;font-weight:500;text-align:center;border:none;background:none;border-radius:7px;cursor:pointer;color:#888;transition:background 0.15s,color 0.15s;font-family:inherit;}
+.tab.active{background:#fff;color:#1a1a1a;border:0.5px solid #e0e0da;}
+.page{display:none;}.page.active{display:block;}
+
+/* TODAY HEADER */
+.header{text-align:center;margin-bottom:1.25rem;}
+.title{font-size:19px;font-weight:600;color:#1a1a1a;}
+.date-sub{font-size:12px;color:#888;margin-top:3px;}
+.congrats{background:var(--green-bg);border:0.5px solid var(--green-border);border-radius:10px;padding:10px 14px;font-size:13px;color:#3B6D11;font-weight:600;text-align:center;margin-bottom:1rem;display:none;}
+
+/* RING */
+.progress-section{display:flex;flex-direction:column;align-items:center;margin-bottom:1.25rem;}
+.circle-wrap{position:relative;width:160px;height:160px;margin-bottom:.75rem;}
+.csvg{transform:rotate(-90deg);}
+.cbg{fill:none;stroke:#e8e8e4;stroke-width:10;}
+.cfill{fill:none;stroke:var(--accent);stroke-width:10;stroke-linecap:round;transition:stroke-dashoffset 0.5s ease,stroke 0.4s;}
+.ctext{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;}
+.cml{font-size:26px;font-weight:600;color:#1a1a1a;line-height:1.1;}
+.clabel{font-size:11px;color:#888;margin-top:2px;}
+.pct-label{font-size:13px;color:#888;}
+.pct-label span{font-weight:600;color:#1a1a1a;}
+
+/* QUICK BTNS */
+.btn-row{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem;}
+.add-btn{background:#f5f5f3;border:0.5px solid #d8d8d2;border-radius:12px;padding:11px 4px;font-size:12px;font-weight:500;color:#1a1a1a;cursor:pointer;text-align:center;transition:background 0.15s,transform 0.1s;font-family:inherit;user-select:none;}
+.add-btn:active{transform:scale(0.95);background:var(--accent-light);color:var(--accent-dark);}
+.add-btn .ico{font-size:18px;display:block;margin-bottom:3px;}
+
+/* CUSTOM INPUT */
+.custom-row{display:flex;gap:8px;margin-bottom:1rem;}
+.cinput{flex:1;border:0.5px solid #d8d8d2;border-radius:12px;padding:10px 13px;font-size:15px;background:#fff;color:#1a1a1a;outline:none;font-family:inherit;transition:border-color 0.15s;}
+.cinput:focus{border-color:var(--accent);}
+.cbtn{background:var(--accent);color:white;border:none;border-radius:12px;padding:10px 18px;font-size:15px;font-weight:500;cursor:pointer;font-family:inherit;transition:background 0.15s,transform 0.1s;}
+.cbtn:active{transform:scale(0.96);background:var(--accent-dark);}
+
+/* LOG */
+.log-box{background:#f5f5f3;border-radius:14px;padding:1rem;margin-bottom:1rem;}
+.log-head{display:flex;align-items:center;margin-bottom:10px;}
+.log-ttl{font-size:12px;font-weight:500;color:#888;flex:1;}
+.reset-btn{background:none;border:0.5px solid #d8d8d2;border-radius:6px;padding:5px 10px;font-size:12px;color:#888;cursor:pointer;font-family:inherit;}
+.reset-btn:active{background:#FCEBEB;color:#A32D2D;}
+.log-list{display:flex;flex-direction:column;gap:6px;max-height:180px;overflow-y:auto;}
+.li{display:flex;justify-content:space-between;align-items:center;background:#fff;border-radius:9px;padding:8px 10px;border:0.5px solid #e0e0da;}
+.li-left{display:flex;align-items:center;gap:8px;}
+.li-ml{font-size:13px;font-weight:500;color:#1a1a1a;}
+.li-time{font-size:11px;color:#888;cursor:pointer;border-bottom:1px dashed #d8d8d2;}
+.li-right{display:flex;align-items:center;gap:2px;}
+.li-edit{background:none;border:none;color:#ccc;cursor:pointer;font-size:13px;padding:3px 5px;border-radius:5px;}
+.li-edit:active{color:var(--accent);}
+.li-del{background:none;border:none;color:#ccc;cursor:pointer;font-size:14px;padding:3px 6px;border-radius:5px;}
+.li-del:active{color:#E24B4A;background:#FCEBEB;}
+.empty{font-size:12px;color:#bbb;text-align:center;padding:12px 0;}
+
+/* GOAL ROW */
+.goal-row-bottom{display:flex;align-items:center;gap:8px;}
+.gl{font-size:13px;color:#888;white-space:nowrap;}
+.gsel{border:0.5px solid #d8d8d2;border-radius:9px;padding:7px 10px;font-size:14px;background:#fff;color:#1a1a1a;cursor:pointer;font-family:inherit;flex:1;}
+
+/* ===== CALENDAR ===== */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;}
+.cal-nav-btn{width:32px;height:32px;border-radius:50%;border:0.5px solid #d8d8d2;background:#f5f5f3;cursor:pointer;font-size:16px;display:flex;align-items:center;justify-content:center;color:#1a1a1a;}
+.cal-nav-btn:active{background:#e0e0da;}
+.cal-month-label{font-size:16px;font-weight:600;color:#1a1a1a;}
+
+.cal-stats{display:flex;gap:8px;margin-bottom:14px;}
+.cal-stat{flex:1;background:#f5f5f3;border-radius:10px;padding:10px;text-align:center;}
+.cal-stat-num{font-size:20px;font-weight:600;color:#1a1a1a;}
+.cal-stat-lbl{font-size:10px;color:#888;margin-top:2px;}
+
+.cal-legend{display:flex;gap:12px;margin-bottom:12px;}
+.leg{display:flex;align-items:center;gap:5px;font-size:11px;color:#888;}
+.leg-dot{width:7px;height:7px;border-radius:50%;}
+
+.cal-grid{border-radius:14px;overflow:hidden;border:0.5px solid #e0e0da;margin-bottom:14px;}
+.cal-dow{display:grid;grid-template-columns:repeat(7,1fr);background:#f5f5f3;border-bottom:0.5px solid #e0e0da;}
+.cal-dow-cell{padding:8px 0;text-align:center;font-size:11px;font-weight:600;color:#888;}
+.cal-days{display:grid;grid-template-columns:repeat(7,1fr);background:#fff;}
+.cal-day{aspect-ratio:1;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;position:relative;border-right:0.5px solid #e0e0da;border-bottom:0.5px solid #e0e0da;gap:3px;transition:background 0.12s;}
+.cal-day:nth-child(7n){border-right:none;}
+.cal-day.empty{background:#f9f9f7;cursor:default;}
+.cal-day.future{opacity:0.3;cursor:default;}
+.cal-day:not(.empty):not(.future):active{background:var(--accent-light);}
+.cal-day.selected{background:var(--accent-light);}
+.cal-day.today .cal-dn{background:var(--accent);color:#fff;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;}
+.cal-dn{font-size:12px;font-weight:600;color:#1a1a1a;line-height:1;}
+.cal-dot{width:5px;height:5px;border-radius:50%;}
+.cal-dot.done{background:var(--green);}
+.cal-dot.partial{background:var(--accent);}
+.cal-fill{position:absolute;bottom:0;left:0;right:0;opacity:0.15;}
+.cal-fill.done{background:var(--green);}
+.cal-fill.partial{background:var(--accent);}
+
+/* DETAIL PANEL */
+.detail-panel{background:#fff;border:0.5px solid #e0e0da;border-radius:14px;padding:1rem;margin-bottom:1rem;display:none;}
+.detail-panel.show{display:block;}
+.detail-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.detail-date{font-size:14px;font-weight:600;color:#1a1a1a;}
+.detail-badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:20px;}
+.badge-done{background:var(--green-bg);color:#3B6D11;}
+.badge-partial{background:#f0f0ec;color:#888;}
+.detail-bar-bg{background:#f0f0ec;border-radius:20px;height:6px;margin-bottom:8px;overflow:hidden;}
+.detail-bar-fg{height:6px;border-radius:20px;background:var(--accent);transition:width 0.4s;}
+.detail-bar-fg.done{background:var(--green);}
+.detail-stats{font-size:12px;color:#888;margin-bottom:8px;}
+.detail-tags{display:flex;flex-wrap:wrap;gap:5px;}
+.tag{font-size:11px;background:#f5f5f3;border:0.5px solid #e0e0da;border-radius:20px;padding:3px 8px;color:#888;}
+.detail-empty{font-size:12px;color:#bbb;text-align:center;padding:10px 0;}
+
+/* ===== SETTINGS ===== */
+.settings-group{margin-bottom:1rem;}
+.settings-label{font-size:11px;font-weight:600;color:#888;letter-spacing:0.05em;margin-bottom:8px;}
+.settings-card{background:#fff;border:0.5px solid #e0e0da;border-radius:14px;padding:14px 16px;margin-bottom:8px;}
+.theme-swatches{display:flex;gap:8px;flex-wrap:wrap;}
+.swatch{width:32px;height:32px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform 0.1s,border-color 0.15s;}
+.swatch.active{border-color:#1a1a1a;transform:scale(1.1);}
+.swatch:active{transform:scale(0.9);}
+.notif-row{display:flex;align-items:center;justify-content:space-between;}
+.notif-info .notif-main{font-size:14px;font-weight:500;color:#1a1a1a;}
+.notif-info .notif-sub{font-size:12px;color:#888;margin-top:2px;}
+.notif-toggle{background:#f5f5f3;border:0.5px solid #d8d8d2;border-radius:20px;padding:7px 14px;font-size:13px;font-weight:500;cursor:pointer;font-family:inherit;color:#888;transition:all 0.15s;}
+.notif-toggle.on{background:var(--accent-light);border-color:var(--accent);color:var(--accent);}
+.lock-preview{background:#f5f5f3;border-radius:10px;padding:12px;border:0.5px solid #e0e0da;margin-top:12px;}
+.lock-preview-lbl{font-size:10px;color:#bbb;font-weight:500;letter-spacing:0.04em;margin-bottom:6px;}
+.lock-row{display:flex;align-items:center;gap:10px;}
+.lock-ico{width:36px;height:36px;background:var(--accent-light);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;}
+.lock-body-text{font-size:12px;color:#888;margin-top:2px;}
+.lock-bar-bg{height:4px;background:#e0e0da;border-radius:4px;margin-top:6px;overflow:hidden;}
+.lock-bar-fg{height:4px;background:var(--accent);border-radius:4px;transition:width 0.4s;}
+
+/* MODAL */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;align-items:flex-end;justify-content:center;}
+.modal-overlay.show{display:flex;}
+.modal{background:#fff;border-radius:20px 20px 0 0;padding:20px 20px 36px;width:100%;max-width:440px;}
+.modal-title{font-size:16px;font-weight:600;color:#1a1a1a;margin-bottom:4px;}
+.modal-sub{font-size:13px;color:#888;margin-bottom:16px;}
+.modal-fields{display:flex;flex-direction:column;gap:10px;margin-bottom:16px;}
+.mfield{display:flex;align-items:center;gap:10px;}
+.mfield label{font-size:13px;color:#888;width:64px;font-weight:500;}
+.mfield input{flex:1;background:#f5f5f3;border:0.5px solid #d8d8d2;border-radius:10px;padding:10px 12px;font-size:15px;color:#1a1a1a;outline:none;font-family:inherit;}
+.mfield input:focus{border-color:var(--accent);}
+.modal-btns{display:flex;gap:8px;}
+.mbtn{flex:1;padding:12px;border-radius:12px;font-size:14px;font-weight:600;cursor:pointer;font-family:inherit;border:none;transition:opacity 0.15s;}
+.mbtn:active{opacity:0.75;}
+.mbtn-cancel{background:#f5f5f3;color:#888;}
+.mbtn-save{background:var(--accent);color:#fff;}
+
+/* TOAST */
+.toast{position:fixed;bottom:36px;left:50%;transform:translateX(-50%) translateY(80px);background:#1a1a1a;color:#fff;font-size:13px;font-weight:500;padding:10px 20px;border-radius:100px;white-space:nowrap;transition:transform 0.3s cubic-bezier(.4,0,.2,1);z-index:300;pointer-events:none;font-family:inherit;}
+.toast.show{transform:translateX(-50%) translateY(0);}
+#ccanvas{position:fixed;top:0;left:0;width:100%;height:100%;pointer-events:none;z-index:99;}
+</style>
+</head>
+<body>
+<canvas id="ccanvas"></canvas>
+<div class="toast" id="toast"></div>
+
+<!-- EDIT MODAL -->
+<div class="modal-overlay" id="modal" onclick="closeModal(event)">
+  <div class="modal">
+    <div class="modal-title">Edit entry</div>
+    <div class="modal-sub">Update the amount or time</div>
+    <div class="modal-fields">
+      <div class="mfield"><label>Amount</label><input type="number" id="m-ml" placeholder="ml" inputmode="numeric"/></div>
+      <div class="mfield"><label>Time</label><input type="time" id="m-time"/></div>
+    </div>
+    <div class="modal-btns">
+      <button class="mbtn mbtn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="mbtn mbtn-save" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+  <div class="install-banner" id="install-banner">
+    <div class="install-txt">📲 Install this app on your home screen!</div>
+    <button class="install-btn" id="install-btn">Install</button>
+  </div>
+
+  <div class="card">
+    <div class="tabs">
+      <button class="tab active" onclick="showPage('today')">Today</button>
+      <button class="tab" onclick="showPage('calendar')">Calendar</button>
+      <button class="tab" onclick="showPage('settings')">Settings</button>
+    </div>
+
+    <!-- TODAY -->
+    <div class="page active" id="page-today">
+      <div class="header">
+        <div class="title">💧 Daily Water Tracker</div>
+        <div class="date-sub" id="date-label"></div>
+      </div>
+      <div class="congrats" id="congrats">🎉 Goal reached! Great job!</div>
+      <div class="progress-section">
+        <div class="circle-wrap">
+          <svg class="csvg" width="160" height="160" viewBox="0 0 160 160">
+            <circle class="cbg" cx="80" cy="80" r="70"/>
+            <circle class="cfill" id="circle-fill" cx="80" cy="80" r="70"
+              stroke-dasharray="439.8" stroke-dashoffset="439.8"/>
+          </svg>
+          <div class="ctext">
+            <div class="cml" id="total-ml">0</div>
+            <div class="clabel">ml / <span id="goal-display">2000</span>ml</div>
+          </div>
+        </div>
+        <div class="pct-label"><span id="percent-label">0%</span> of daily goal</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="add-btn" onclick="addWater(150)"><span class="ico">☕</span>150ml</button>
+        <button class="add-btn" onclick="addWater(200)"><span class="ico">🥤</span>200ml</button>
+        <button class="add-btn" onclick="addWater(350)"><span class="ico">🫗</span>350ml</button>
+        <button class="add-btn" onclick="addWater(500)"><span class="ico">🍶</span>500ml</button>
+      </div>
+
+      <div class="custom-row">
+        <input class="cinput" type="number" id="custom-ml" placeholder="Custom amount (ml)" min="1" max="2000" inputmode="numeric"/>
+        <button class="cbtn" onclick="addCustom()">Add</button>
+      </div>
+
+      <div class="log-box">
+        <div class="log-head">
+          <div class="log-ttl">Today's log</div>
+          <button class="reset-btn" onclick="resetToday()">Reset</button>
+        </div>
+        <div class="log-list" id="log-list"></div>
+      </div>
+
+      <div class="goal-row-bottom">
+        <span class="gl">Daily goal</span>
+        <select class="gsel" id="goal-select" onchange="updateGoal()">
+          <option value="1500">1,500 ml</option>
+          <option value="2000" selected>2,000 ml</option>
+          <option value="2500">2,500 ml</option>
+          <option value="3000">3,000 ml</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- CALENDAR -->
+    <div class="page" id="page-calendar">
+      <div class="cal-nav">
+        <button class="cal-nav-btn" onclick="changeMonth(-1)">‹</button>
+        <span class="cal-month-label" id="cal-month"></span>
+        <button class="cal-nav-btn" onclick="changeMonth(1)">›</button>
+      </div>
+      <div class="cal-stats" id="cal-stats"></div>
+      <div class="cal-legend">
+        <span class="leg"><span class="leg-dot" style="background:var(--green)"></span>Goal reached</span>
+        <span class="leg"><span class="leg-dot" style="background:var(--accent)"></span>Partial</span>
+        <span class="leg"><span class="leg-dot" style="background:#e0e0da"></span>No data</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="detail-panel" id="detail-panel"></div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="settings-group">
+        <div class="settings-label">THEME COLOR</div>
+        <div class="settings-card">
+          <div class="theme-swatches" id="swatches"></div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-label">REMINDERS</div>
+        <div class="settings-card">
+          <div class="notif-row">
+            <div class="notif-info">
+              <div class="notif-main">Water reminders</div>
+              <div class="notif-sub" id="notif-status">Off</div>
+            </div>
+            <button class="notif-toggle" id="notif-toggle" onclick="toggleNotif()">Turn on</button>
+          </div>
+        </div>
+      </div>
+      <div class="settings-group">
+        <div class="settings-label">LOCK SCREEN</div>
+        <div class="settings-card">
+          <div style="font-size:13px;color:#888;line-height:1.6;margin-bottom:0;">When reminders are on, your progress stays visible on the lock screen — no need to open the app.</div>
+          <div class="lock-preview">
+            <div class="lock-preview-lbl">PREVIEW</div>
+            <div class="lock-row">
+              <div class="lock-ico">💧</div>
+              <div style="flex:1;">
+                <div style="font-size:13px;font-weight:500;color:#1a1a1a;">Daily Water Tracker</div>
+                <div class="lock-body-text" id="lock-body">0 ml / 2000 ml · 0% done</div>
+                <div class="lock-bar-bg"><div class="lock-bar-fg" id="lock-bar" style="width:0%"></div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const TODAY = new Date().toISOString().slice(0,10);
+const DAYS  = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONS  = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MONS_S= ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+function ld(k){try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;}}
+function sv(k,v){localStorage.setItem(k,JSON.stringify(v));}
+
+/* THEMES */
+const THEMES=[
+  {name:'Ocean', accent:'#378ADD',light:'#E6F1FB',dark:'#185FA5'},
+  {name:'Forest',accent:'#16a34a',light:'#dcfce7',dark:'#14532d'},
+  {name:'Sunset',accent:'#f97316',light:'#fff7ed',dark:'#c2410c'},
+  {name:'Grape', accent:'#8b5cf6',light:'#ede9fe',dark:'#6d28d9'},
+  {name:'Rose',  accent:'#e11d48',light:'#ffe4e6',dark:'#9f1239'},
+  {name:'Teal',  accent:'#0d9488',light:'#ccfbf1',dark:'#0f766e'},
+  {name:'Slate', accent:'#475569',light:'#f1f5f9',dark:'#1e293b'},
+  {name:'Amber', accent:'#d97706',light:'#fef3c7',dark:'#92400e'},
+];
+let themeIdx=ld('wt_theme')||0;
+function applyTheme(i){
+  const t=THEMES[i];
+  document.documentElement.style.setProperty('--accent',t.accent);
+  document.documentElement.style.setProperty('--accent-light',t.light);
+  document.documentElement.style.setProperty('--accent-dark',t.dark);
+  document.querySelectorAll('.swatch').forEach((s,j)=>s.classList.toggle('active',j===i));
+  themeIdx=i; sv('wt_theme',i);
+}
+function buildSwatches(){
+  document.getElementById('swatches').innerHTML=THEMES.map((t,i)=>
+    `<div class="swatch ${i===themeIdx?'active':''}" style="background:${t.accent}" onclick="applyTheme(${i})" title="${t.name}"></div>`
+  ).join('');
+}
+
+/* STATE */
+let S=ld('wt_'+TODAY)||{total:0,goal:2000,logs:[],ic:0};
+let notifH=ld('wt_nh')||0;
+let prevDone=S.total>=S.goal;
+let notifTimer=null, lockNotif=null, editId=null;
+let calYear=new Date().getFullYear(), calMonth=new Date().getMonth(), selDay=null;
+
+/* INIT */
+const now=new Date();
+document.getElementById('date-label').textContent=
+  now.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+document.getElementById('goal-select').value=S.goal;
+applyTheme(themeIdx);
+buildSwatches();
+updateNotifUI();
+if(notifH>0) scheduleN(notifH);
+
+/* PAGE NAV */
+function showPage(p){
+  document.querySelectorAll('.page').forEach(e=>e.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(e=>e.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.querySelectorAll('.tab')[{today:0,calendar:1,settings:2}[p]].classList.add('active');
+  if(p==='calendar') renderCalendar();
+  if(p==='settings'){buildSwatches();updateLockPreview();}
+}
+
+/* CORE UI */
+function updateUI(){
+  document.getElementById('total-ml').textContent=S.total.toLocaleString();
+  document.getElementById('goal-display').textContent=S.goal.toLocaleString();
+  const pct=Math.min(100,Math.round((S.total/S.goal)*100));
+  document.getElementById('percent-label').textContent=pct+'%';
+  const c=2*Math.PI*70;
+  const cf=document.getElementById('circle-fill');
+  cf.style.strokeDashoffset=(c-(pct/100)*c).toFixed(1);
+  const done=S.total>=S.goal;
+  cf.style.stroke=done?'var(--green)':'var(--accent)';
+  document.getElementById('congrats').style.display=done?'block':'none';
+  if(done&&!prevDone){doConfetti();showToast('🎉 Goal reached! Great job!');}
+  prevDone=done;
+  renderLog();
+  sv('wt_'+TODAY,S);
+  updateLockPreview();
+  if(notifH>0) sendLockNotif();
+}
+
+function renderLog(){
+  const list=document.getElementById('log-list');
+  if(!S.logs.length){list.innerHTML='<div class="empty">No entries yet</div>';return;}
+  list.innerHTML=[...S.logs].reverse().map(l=>
+    `<div class="li">
+      <div class="li-left">
+        <span class="li-ml">+${l.ml.toLocaleString()} ml</span>
+        <span class="li-time" onclick="openEdit(${l.id})">${l.time}</span>
+      </div>
+      <div class="li-right">
+        <button class="li-edit" onclick="openEdit(${l.id})">✏️</button>
+        <button class="li-del" onclick="removeLog(${l.id})">✕</button>
+      </div>
+    </div>`
+  ).join('');
+}
+
+function addWater(ml){
+  const n=new Date();
+  const time=n.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  S.logs.push({id:S.ic++,ml,time,rawTime:n.toTimeString().slice(0,5)});
+  S.total+=ml; updateUI();
+}
+function addCustom(){
+  const inp=document.getElementById('custom-ml');
+  const v=parseInt(inp.value);
+  if(!v||v<1)return;
+  addWater(v); inp.value='';
+}
+function removeLog(id){
+  const i=S.logs.findIndex(l=>l.id===id);
+  if(i===-1)return;
+  S.total-=S.logs[i].ml; if(S.total<0)S.total=0;
+  S.logs.splice(i,1); updateUI();
+}
+function updateGoal(){S.goal=parseInt(document.getElementById('goal-select').value);updateUI();}
+function resetToday(){if(!confirm('Reset today\'s log?'))return;S.total=0;S.logs=[];prevDone=false;updateUI();}
+
+/* EDIT MODAL */
+function openEdit(id){
+  const log=S.logs.find(l=>l.id===id); if(!log)return;
+  editId=id;
+  document.getElementById('m-ml').value=log.ml;
+  document.getElementById('m-time').value=log.rawTime||'08:00';
+  document.getElementById('modal').classList.add('show');
+}
+function closeModal(e){
+  if(e&&e.target!==document.getElementById('modal'))return;
+  document.getElementById('modal').classList.remove('show'); editId=null;
+}
+function saveEdit(){
+  const log=S.logs.find(l=>l.id===editId);
+  if(!log){document.getElementById('modal').classList.remove('show');return;}
+  const newMl=parseInt(document.getElementById('m-ml').value);
+  const newRaw=document.getElementById('m-time').value;
+  if(newMl&&newMl>0){S.total=S.total-log.ml+newMl;if(S.total<0)S.total=0;log.ml=newMl;}
+  if(newRaw){
+    log.rawTime=newRaw;
+    const [h,m]=newRaw.split(':');
+    const d=new Date();d.setHours(parseInt(h));d.setMinutes(parseInt(m));
+    log.time=d.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+  }
+  document.getElementById('modal').classList.remove('show'); editId=null;
+  updateUI(); showToast('Entry updated ✓');
+}
+
+/* CALENDAR */
+function changeMonth(dir){
+  calMonth+=dir;
+  if(calMonth<0){calMonth=11;calYear--;}
+  if(calMonth>11){calMonth=0;calYear++;}
+  selDay=null;
+  document.getElementById('detail-panel').classList.remove('show');
+  renderCalendar();
+}
+function renderCalendar(){
+  document.getElementById('cal-month').textContent=MONS[calMonth]+' '+calYear;
+  const todayDate=new Date();
+  const firstDay=new Date(calYear,calMonth,1).getDay();
+  const daysInMonth=new Date(calYear,calMonth+1,0).getDate();
+  const isCurMon=calYear===todayDate.getFullYear()&&calMonth===todayDate.getMonth();
+  const todayNum=todayDate.getDate();
+
+  let doneCount=0,totalDays=0,totalMl=0;
+  const dayData={};
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const dt=new Date(calYear,calMonth,d);
+    if(dt>todayDate&&ds!==TODAY) continue;
+    const rec=ds===TODAY?S:ld('wt_'+ds);
+    if(rec&&rec.total>0){
+      dayData[d]={pct:Math.min(100,Math.round((rec.total/rec.goal)*100)),done:rec.total>=rec.goal,total:rec.total,goal:rec.goal,logs:rec.logs||[]};
+      totalDays++;totalMl+=rec.total;
+      if(rec.total>=rec.goal)doneCount++;
+    }
+  }
+  const avg=totalDays>0?Math.round(totalMl/totalDays):0;
+  document.getElementById('cal-stats').innerHTML=`
+    <div class="cal-stat"><div class="cal-stat-num">${doneCount}</div><div class="cal-stat-lbl">Goals hit</div></div>
+    <div class="cal-stat"><div class="cal-stat-num">${totalDays}</div><div class="cal-stat-lbl">Days tracked</div></div>
+    <div class="cal-stat"><div class="cal-stat-num">${avg>0?avg.toLocaleString():'-'}</div><div class="cal-stat-lbl">Avg ml/day</div></div>
+  `;
+
+  const DOW=['S','M','T','W','T','F','S'];
+  let html=`<div class="cal-dow">${DOW.map(d=>`<div class="cal-dow-cell">${d}</div>`).join('')}</div><div class="cal-days">`;
+  for(let i=0;i<firstDay;i++) html+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=daysInMonth;d++){
+    const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday=isCurMon&&d===todayNum;
+    const isFuture=new Date(calYear,calMonth,d)>todayDate&&!isToday;
+    const data=dayData[d];
+    const isSel=selDay===d;
+    const fillCls=data?(data.done?'done':'partial'):'';
+    const fillH=data?Math.max(data.pct>0?10:0,data.pct*0.55):0;
+    html+=`<div class="cal-day ${isToday?'today':''} ${isFuture?'future':''} ${isSel?'selected':''}" ${!isFuture?`onclick="selectDay(${d})"`:''}>
+      ${data&&!isFuture?`<div class="cal-fill ${fillCls}" style="height:${fillH}%"></div>`:''}
+      <div class="cal-dn">${d}</div>
+      ${!isFuture?`<div class="cal-dot ${data?(data.done?'done':'partial'):''}"></div>`:'<div class="cal-dot"></div>'}
+    </div>`;
+  }
+  html+=`</div>`;
+  document.getElementById('cal-grid').innerHTML=html;
+  if(selDay) showDayDetail(selDay);
+}
+function selectDay(d){
+  selDay=selDay===d?null:d;
+  renderCalendar();
+  if(!selDay) document.getElementById('detail-panel').classList.remove('show');
+}
+function showDayDetail(d){
+  const ds=`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+  const rec=ds===TODAY?S:ld('wt_'+ds);
+  const panel=document.getElementById('detail-panel');
+  const dt=new Date(calYear,calMonth,d);
+  const label=DAYS[dt.getDay()]+', '+MONS_S[calMonth]+' '+d;
+  if(!rec||rec.total===0){
+    panel.innerHTML=`<div class="detail-top"><span class="detail-date">${label}</span></div><div class="detail-empty">No data for this day</div>`;
+    panel.classList.add('show'); return;
+  }
+  const pct=Math.min(100,Math.round((rec.total/rec.goal)*100));
+  const done=rec.total>=rec.goal;
+  const tags=(rec.logs||[]).map(l=>`<span class="tag">${l.time} · ${l.ml}ml</span>`).join('');
+  panel.innerHTML=`
+    <div class="detail-top">
+      <span class="detail-date">${label}</span>
+      <span class="detail-badge ${done?'badge-done':'badge-partial'}">${done?'✓ Goal reached':pct+'% done'}</span>
+    </div>
+    <div class="detail-bar-bg"><div class="detail-bar-fg ${done?'done':''}" style="width:${pct}%"></div></div>
+    <div class="detail-stats">${rec.total.toLocaleString()} ml drunk · Goal: ${rec.goal.toLocaleString()} ml</div>
+    ${tags?`<div class="detail-tags">${tags}</div>`:'<div class="detail-empty">No log details</div>'}
+  `;
+  panel.classList.add('show');
+  setTimeout(()=>panel.scrollIntoView({behavior:'smooth',block:'nearest'}),50);
+}
+
+/* NOTIFICATIONS */
+function updateNotifUI(){
+  const on=notifH>0;
+  const tog=document.getElementById('notif-toggle');
+  if(tog){tog.textContent=on?'Turn off':'Turn on';tog.classList.toggle('on',on);}
+  const st=document.getElementById('notif-status');
+  if(st) st.textContent=on?`Every ${notifH} hour${notifH>1?'s':''} · visible on lock screen`:'Off';
+}
+async function toggleNotif(){
+  if(notifH>0){
+    notifH=0;sv('wt_nh',0);
+    if(notifTimer){clearTimeout(notifTimer);notifTimer=null;}
+    updateNotifUI();showToast('Reminders off');return;
+  }
+  const c=prompt('Remind me every:\n1 → 1 hour\n2 → 2 hours\n3 → 3 hours\n\nEnter 1, 2, or 3:');
+  const h=parseInt(c);
+  if(!h||h<1||h>3){showToast('Cancelled');return;}
+  if('Notification' in window){
+    const p=await Notification.requestPermission();
+    if(p!=='granted'){showToast('Please allow notifications first');return;}
+  }
+  notifH=h;sv('wt_nh',h);scheduleN(h);sendLockNotif();updateNotifUI();
+  showToast(`Reminder every ${h}h — visible on lock screen ✓`);
+}
+function sendLockNotif(){
+  if(!('Notification' in window)||Notification.permission!=='granted')return;
+  const pct=Math.min(100,Math.round((S.total/S.goal)*100));
+  const done=S.total>=S.goal;
+  if(lockNotif)lockNotif.close();
+  lockNotif=new Notification('💧 Daily Water Tracker',{
+    body:`${S.total.toLocaleString()} / ${S.goal.toLocaleString()} ml  ·  ${pct}% ${done?'✓ Goal reached!':'to go'}`,
+    icon:'./icon-192.png',badge:'./icon-192.png',
+    tag:'water-progress',renotify:false,silent:true,
+  });
+}
+function scheduleN(h){
+  if(notifTimer)clearTimeout(notifTimer);
+  notifTimer=setTimeout(()=>{
+    if('Notification' in window&&Notification.permission==='granted'){
+      new Notification('💧 Time to drink water!',{
+        body:`${S.total.toLocaleString()} ml done — ${Math.min(100,Math.round((S.total/S.goal)*100))}% of your goal`,
+        icon:'./icon-192.png',badge:'./icon-192.png',tag:'water-reminder',
+      });
+    }
+    if(notifH>0)scheduleN(notifH);
+  },h*3600*1000);
+}
+function updateLockPreview(){
+  const pct=Math.min(100,Math.round((S.total/S.goal)*100));
+  const b=document.getElementById('lock-body');
+  const bar=document.getElementById('lock-bar');
+  if(b) b.textContent=`${S.total.toLocaleString()} ml / ${S.goal.toLocaleString()} ml · ${pct}% done`;
+  if(bar) bar.style.width=pct+'%';
+}
+
+/* CONFETTI */
+function doConfetti(){
+  const cv=document.getElementById('ccanvas'),ctx=cv.getContext('2d');
+  cv.width=window.innerWidth;cv.height=window.innerHeight;
+  const colors=[THEMES[themeIdx].accent,'#16a34a','#f59e0b','#ef4444','#8b5cf6','#06b6d4'];
+  const ps=Array.from({length:100},()=>({
+    x:Math.random()*cv.width,y:-20,vx:(Math.random()-0.5)*4,vy:Math.random()*4+2,
+    r:Math.random()*4+2,angle:Math.random()*Math.PI*2,va:Math.random()*0.15-0.075,
+    color:colors[Math.floor(Math.random()*colors.length)],op:1
+  }));
+  let f=0;
+  (function draw(){
+    ctx.clearRect(0,0,cv.width,cv.height);
+    ps.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.angle+=p.va;p.vy+=0.08;p.op=Math.max(0,1-(f/90));
+      ctx.save();ctx.globalAlpha=p.op;ctx.fillStyle=p.color;
+      ctx.beginPath();ctx.ellipse(p.x,p.y,p.r,p.r*0.45,p.angle,0,Math.PI*2);ctx.fill();ctx.restore();
+    });
+    f++;if(f<120)requestAnimationFrame(draw);else ctx.clearRect(0,0,cv.width,cv.height);
+  })();
+}
+
+/* TOAST */
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+/* PWA INSTALL */
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt',e=>{
+  e.preventDefault();deferredPrompt=e;
+  document.getElementById('install-banner').classList.add('show');
+});
+document.getElementById('install-btn').addEventListener('click',async()=>{
+  if(!deferredPrompt)return;
+  deferredPrompt.prompt();
+  const{outcome}=await deferredPrompt.userChoice;
+  if(outcome==='accepted') document.getElementById('install-banner').classList.remove('show');
+  deferredPrompt=null;
+});
+window.addEventListener('appinstalled',()=>document.getElementById('install-banner').classList.remove('show'));
+
+if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+updateUI();
+</script>
+</body>
+</html>
